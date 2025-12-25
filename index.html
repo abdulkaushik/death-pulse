@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Death Pulse | Ultimate Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2a43ff;
+            --accent: #05d9e8;
+            --bg: #050505;
+            --border: #222;
+        }
+
+        body { 
+            margin: 0; background: var(--bg); color: #fff; 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+        }
+
+        header {
+            padding: 10px 25px; background: #000;
+            border-bottom: 2px solid var(--primary);
+            display: flex; justify-content: space-between; align-items: center;
+            z-index: 100;
+        }
+
+        .filter-group { display: flex; gap: 10px; align-items: center; }
+        select {
+            background: #111; color: var(--accent); border: 1px solid var(--primary);
+            padding: 5px 10px; border-radius: 4px; font-family: 'JetBrains Mono';
+            cursor: pointer; outline: none; font-size: 11px; max-width: 150px;
+        }
+
+        .app-grid {
+            display: grid; 
+            grid-template-columns: 15% 70% 15%; 
+            flex: 1; gap: 10px; padding: 10px;
+        }
+
+        .side-panel { display: flex; flex-direction: column; gap: 10px; }
+
+        .glass-box { 
+            background: #111; border: 1px solid var(--border); 
+            border-radius: 12px; padding: 15px;
+        }
+
+        .box-label { font-size: 9px; letter-spacing: 2px; color: #666; text-transform: uppercase; font-weight: 800; }
+        .box-value { font-family: 'JetBrains Mono'; font-size: 16px; color: var(--accent); }
+
+        /* ---------------- Web3 Effect Map ---------------- */
+        .map-container {
+            position: relative; background: #000; 
+            border: 1px solid var(--primary); border-radius: 15px;
+            overflow: hidden; display: flex; flex-direction: column;
+            box-shadow: 0 0 30px rgba(255, 42, 109, 0.15);
+        }
+
+        #world-map {
+            flex: 1; width: 100%; position: relative;
+            background: url('https://upload.wikimedia.org/wikipedia/commons/e/ec/World_map_blank_without_borders.svg') no-repeat center;
+            background-size: 95% auto; 
+            filter: invert(1) sepia(1) saturate(5) hue-rotate(280deg) brightness(0.6);
+            opacity: 0.6; z-index: 1;
+        }
+
+        /* ---------------- Plain Popups ---------------- */
+        .map-dot {
+            position: absolute; width: 8px; height: 8px; border-radius: 50%;
+            background: #fff; transform: translate(-50%, -50%); z-index: 50; border: 1px solid #000;
+        }
+
+        .map-popup {
+            position: absolute; transform: translate(-50%, -130%);
+            background: #ffffff; border: 1px solid #000; color: #000; 
+            padding: 5px 12px; border-radius: 4px; font-size: 11px; font-weight: bold;
+            white-space: nowrap; z-index: 100; box-shadow: 4px 4px 0px #000;
+        }
+        .pop-flag { width: 18px; vertical-align: middle; margin-right: 6px; }
+
+        #incident-feed { flex: 1; overflow: hidden; font-family: 'JetBrains Mono'; font-size: 9px; color: #888; }
+        .feed-entry { padding: 6px; border-bottom: 1px solid #222; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div style="font-weight: 800; letter-spacing: 2px; font-family: 'JetBrains Mono'; font-size: 12px;">CORE_SYSTEM // GLOBAL_PULSE</div>
+        
+        <div class="filter-group">
+            <select id="continent-filter">
+                <option value="all">GLOBAL VIEW</option>
+                <option value="Asia">ASIA</option>
+                <option value="Europe">EUROPE</option>
+                <option value="Americas">AMERICAS</option>
+                <option value="Africa">AFRICA</option>
+                <option value="Oceania">OCEANIA</option>
+            </select>
+            <select id="country-filter">
+                <option value="all">ALL COUNTRIES</option>
+            </select>
+        </div>
+
+        <div id="uptime" style="font-size: 10px; font-family: 'JetBrains Mono'; color: var(--primary);">00:00:00</div>
+    </header>
+
+    <div class="app-grid">
+        <div class="side-panel">
+            <div class="glass-box">
+                <span class="box-label">Population</span>
+                <div id="pop-val" class="box-value">8,154,230,420</div>
+            </div>
+            <div class="glass-box" style="flex: 1;">
+                <span class="box-label">Tracking Feed</span>
+                <div id="session-count" class="box-value" style="font-size: 24px; margin-top: 5px;">0</div>
+                <div style="font-size: 9px; color: #444; margin-top: 10px;">Monitoring real-time fatalities via satellite network.</div>
+            </div>
+        </div>
+
+        <div class="map-container">
+            <div id="world-map"></div>
+        </div>
+
+        <div class="side-panel">
+            <div class="glass-box" style="flex: 1; display: flex; flex-direction: column;">
+                <span class="box-label">Live Signal</span>
+                <div id="incident-feed"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const countriesData = [
+            {n:"AFGHANISTAN",c:"af",lt:33,lg:65,r:"Asia"},{n:"ALBANIA",c:"al",lt:41,lg:20,r:"Europe"},{n:"ALGERIA",c:"dz",lt:28,lg:3,r:"Africa"},{n:"ANDORRA",c:"ad",lt:42,lg:1,r:"Europe"},{n:"ANGOLA",c:"ao",lt:-11,lg:17,r:"Africa"},{n:"ANTIGUA AND BARBUDA",c:"ag",lt:17,lg:-61,r:"Americas"},{n:"ARGENTINA",c:"ar",lt:-38,lg:-63,r:"Americas"},{n:"ARMENIA",c:"am",lt:40,lg:45,r:"Asia"},{n:"AUSTRALIA",c:"au",lt:-27,lg:133,r:"Oceania"},{n:"AUSTRIA",c:"at",lt:47,lg:14,r:"Europe"},{n:"AZERBAIJAN",c:"az",lt:40,lg:47,r:"Asia"},{n:"BAHAMAS",c:"bs",lt:24,lg:-78,r:"Americas"},{n:"BAHRAIN",c:"bh",lt:26,lg:50,r:"Asia"},{n:"BANGLADESH",c:"bd",lt:23,lg:90,r:"Asia"},{n:"BARBADOS",c:"bb",lt:13,lg:-59,r:"Americas"},{n:"BELARUS",c:"by",lt:53,lg:28,r:"Europe"},{n:"BELGIUM",c:"be",lt:50,lg:4,r:"Europe"},{n:"BELIZE",c:"bz",lt:17,lg:-88,r:"Americas"},{n:"BENIN",c:"bj",lt:9,lg:2,r:"Africa"},{n:"BHUTAN",c:"bt",lt:27,lg:90,r:"Asia"},{n:"BOLIVIA",c:"bo",lt:-16,lg:-63,r:"Americas"},{n:"BOSNIA AND HERZEGOVINA",c:"ba",lt:43,lg:17,r:"Europe"},{n:"BOTSWANA",c:"bw",lt:-22,lg:24,r:"Africa"},{n:"BRAZIL",c:"br",lt:-14,lg:-51,r:"Americas"},{n:"BRUNEI",c:"bn",lt:4,lg:114,r:"Asia"},{n:"BULGARIA",c:"bg",lt:43,lg:25,r:"Europe"},{n:"BURKINA FASO",c:"bf",lt:12,lg:-1,r:"Africa"},{n:"BURUNDI",c:"bi",lt:-3,lg:29,r:"Africa"},{n:"CAMBODIA",c:"kh",lt:12,lg:104,r:"Asia"},{n:"CAMEROON",c:"cm",lt:7,lg:12,r:"Africa"},{n:"CANADA",c:"ca",lt:56,lg:-106,r:"Americas"},{n:"CAPE VERDE",c:"cv",lt:16,lg:-24,r:"Africa"},{n:"CENTRAL AFRICAN REPUBLIC",c:"cf",lt:6,lg:20,r:"Africa"},{n:"CHAD",c:"td",lt:15,lg:18,r:"Africa"},{n:"CHILE",c:"cl",lt:-35,lg:-71,r:"Americas"},{n:"CHINA",c:"cn",lt:35,lg:105,r:"Asia"},{n:"COLOMBIA",c:"co",lt:4,lg:-72,r:"Americas"},{n:"COMOROS",c:"km",lt:-11,lg:43,r:"Africa"},{n:"CONGO",c:"cg",lt:-0,lg:15,r:"Africa"},{n:"COSTA RICA",c:"cr",lt:9,lg:-83,r:"Americas"},{n:"CROATIA",c:"hr",lt:45,lg:15,r:"Europe"},{n:"CUBA",c:"cu",lt:21,lg:-77,r:"Americas"},{n:"CYPRUS",c:"cy",lt:35,lg:33,r:"Asia"},{n:"CZECH REPUBLIC",c:"cz",lt:49,lg:15,r:"Europe"},{n:"DENMARK",c:"dk",lt:56,lg:9,r:"Europe"},{n:"DJIBOUTI",c:"dj",lt:11,lg:42,r:"Africa"},{n:"DOMINICA",c:"dm",lt:15,lg:-61,r:"Americas"},{n:"DOMINICAN REPUBLIC",c:"do",lt:18,lg:-70,r:"Americas"},{n:"ECUADOR",c:"ec",lt:-1,lg:-78,r:"Americas"},{n:"EGYPT",c:"eg",lt:26,lg:30,r:"Africa"},{n:"EL SALVADOR",c:"sv",lt:13,lg:-88,r:"Americas"},{n:"EQUATORIAL GUINEA",c:"gq",lt:1,lg:10,r:"Africa"},{n:"ERITREA",c:"er",lt:15,lg:39,r:"Africa"},{n:"ESTONIA",c:"ee",lt:58,lg:25,r:"Europe"},{n:"ESWATINI",c:"sz",lt:-26,lg:31,r:"Africa"},{n:"ETHIOPIA",c:"et",lt:9,lg:40,r:"Africa"},{n:"FIJI",c:"fj",lt:-17,lg:179,r:"Oceania"},{n:"FINLAND",c:"fi",lt:61,lg:25,r:"Europe"},{n:"FRANCE",c:"fr",lt:46,lg:2,r:"Europe"},{n:"GABON",c:"ga",lt:-0,lg:11,r:"Africa"},{n:"GAMBIA",c:"gm",lt:13,lg:-15,r:"Africa"},{n:"GEORGIA",c:"ge",lt:42,lg:43,r:"Asia"},{n:"GERMANY",c:"de",lt:51,lg:9,r:"Europe"},{n:"GHANA",c:"gh",lt:7,lg:-1,r:"Africa"},{n:"GREECE",c:"gr",lt:39,lg:21,r:"Europe"},{n:"GRENADA",c:"gd",lt:12,lg:-61,r:"Americas"},{n:"GUATEMALA",c:"gt",lt:15,lg:-90,r:"Americas"},{n:"GUINEA",c:"gn",lt:10,lg:-9,r:"Africa"},{n:"GUINEA-BISSAU",c:"gw",lt:12,lg:-15,r:"Africa"},{n:"GUYANA",c:"gy",lt:4,lg:-58,r:"Americas"},{n:"HAITI",c:"ht",lt:18,lg:-72,r:"Americas"},{n:"HONDURAS",c:"hn",lt:15,lg:-86,r:"Americas"},{n:"HUNGARY",c:"hu",lt:47,lg:19,r:"Europe"},{n:"ICELAND",c:"is",lt:64,lg:-18,r:"Europe"},{n:"INDIA",c:"in",lt:20,lg:78,r:"Asia"},{n:"INDONESIA",c:"id",lt:-0.7,lg:113,r:"Asia"},{n:"IRAN",c:"ir",lt:32,lg:53,r:"Asia"},{n:"IRAQ",c:"iq",lt:33,lg:43,r:"Asia"},{n:"IRELAND",c:"ie",lt:53,lg:-8,r:"Europe"},{n:"ISRAEL",c:"il",lt:31,lg:34,r:"Asia"},{n:"ITALY",c:"it",lt:41,lg:12,r:"Europe"},{n:"JAMAICA",c:"jm",lt:18,lg:-77,r:"Americas"},{n:"JAPAN",c:"jp",lt:36,lg:138,r:"Asia"},{n:"JORDAN",c:"jo",lt:31,lg:36,r:"Asia"},{n:"KAZAKHSTAN",c:"kz",lt:48,lg:66,r:"Asia"},{n:"KENYA",c:"ke",lt:0,lg:37,r:"Africa"},{n:"KIRIBATI",c:"ki",lt:1,lg:173,r:"Oceania"},{n:"KUWAIT",c:"kw",lt:29,lg:47,r:"Asia"},{n:"KYRGYZSTAN",c:"kg",lt:41,lg:74,r:"Asia"},{n:"LAOS",c:"la",lt:19,lg:102,r:"Asia"},{n:"LATVIA",c:"lv",lt:56,lg:24,r:"Europe"},{n:"LEBANON",c:"lb",lt:33,lg:35,r:"Asia"},{n:"LESOTHO",c:"ls",lt:-29,lg:28,r:"Africa"},{n:"LIBERIA",c:"lr",lt:6,lg:-9,r:"Africa"},{n:"LIBYA",c:"ly",lt:26,lg:17,r:"Africa"},{n:"LIECHTENSTEIN",c:"li",lt:47,lg:9,r:"Europe"},{n:"LITHUANIA",c:"lt",lt:55,lg:23,r:"Europe"},{n:"LUXEMBOURG",c:"lu",lt:49,lg:6,r:"Europe"},{n:"MADAGASCAR",c:"mg",lt:-18,lg:46,r:"Africa"},{n:"MALAWI",c:"mw",lt:-13,lg:34,r:"Africa"},{n:"MALAYSIA",c:"my",lt:4,lg:101,r:"Asia"},{n:"MALDIVES",c:"mv",lt:3,lg:73,r:"Asia"},{n:"MALI",c:"ml",lt:17,lg:-3,r:"Africa"},{n:"MALTA",c:"mt",lt:35,lg:14,r:"Europe"},{n:"MARSHALL ISLANDS",c:"mh",lt:7,lg:171,r:"Oceania"},{n:"MAURITANIA",c:"mr",lt:20,lg:-10,r:"Africa"},{n:"MAURITIUS",c:"mu",lt:-20,lg:57,r:"Africa"},{n:"MEXICO",c:"mx",lt:23,lg:-102,r:"Americas"},{n:"MICRONESIA",c:"fm",lt:7,lg:150,r:"Oceania"},{n:"MOLDOVA",c:"md",lt:47,lg:28,r:"Europe"},{n:"MONACO",c:"mc",lt:43,lg:7,r:"Europe"},{n:"MONGOLIA",c:"mn",lt:46,lg:103,r:"Asia"},{n:"MONTENEGRO",c:"me",lt:42,lg:19,r:"Europe"},{n:"MOROCCO",c:"ma",lt:31,lg:-7,r:"Africa"},{n:"MOZAMBIQUE",c:"mz",lt:-18,lg:35,r:"Africa"},{n:"MYANMAR",c:"mm",lt:21,lg:95,r:"Asia"},{n:"NAMIBIA",c:"na",lt:-22,lg:18,r:"Africa"},{n:"NAURU",c:"nr",lt:-0,lg:166,r:"Oceania"},{n:"NEPAL",c:"np",lt:28,lg:84,r:"Asia"},{n:"NETHERLANDS",c:"nl",lt:52,lg:5,r:"Europe"},{n:"NEW ZEALAND",c:"nz",lt:-40,lg:174,r:"Oceania"},{n:"NICARAGUA",c:"ni",lt:12,lg:-85,r:"Americas"},{n:"NIGER",c:"ne",lt:17,lg:8,r:"Africa"},{n:"NIGERIA",c:"ng",lt:9,lg:8,r:"Africa"},{n:"NORTH KOREA",c:"kp",lt:40,lg:127,r:"Asia"},{n:"NORTH MACEDONIA",c:"mk",lt:41,lg:21,r:"Europe"},{n:"NORWAY",c:"no",lt:60,lg:8,r:"Europe"},{n:"OMAN",c:"om",lt:21,lg:55,r:"Asia"},{n:"PAKISTAN",c:"pk",lt:30,lg:69,r:"Asia"},{n:"PALAU",c:"pw",lt:7,lg:134,r:"Oceania"},{n:"PANAMA",c:"pa",lt:8,lg:-80,r:"Americas"},{n:"PAPUA NEW GUINEA",c:"pg",lt:-6,lg:143,r:"Oceania"},{n:"PARAGUAY",c:"py",lt:-23,lg:-58,r:"Americas"},{n:"PERU",c:"pe",lt:-9,lg:-75,r:"Americas"},{n:"PHILIPPINES",c:"ph",lt:12,lg:121,r:"Asia"},{n:"POLAND",c:"pl",lt:51,lg:19,r:"Europe"},{n:"PORTUGAL",c:"pt",lt:39,lg:-8,r:"Europe"},{n:"QATAR",c:"qa",lt:25,lg:51,r:"Asia"},{n:"ROMANIA",c:"ro",lt:45,lg:24,r:"Europe"},{n:"RUSSIA",c:"ru",lt:61,lg:105,r:"Europe"},{n:"RWANDA",c:"rw",lt:-1,lg:29,r:"Africa"},{n:"SAINT KITTS AND NEVIS",c:"kn",lt:17,lg:-62,r:"Americas"},{n:"SAINT LUCIA",c:"lc",lt:13,lg:-60,r:"Americas"},{n:"SAINT VINCENT AND THE GRENADINES",c:"vc",lt:13,lg:-61,r:"Americas"},{n:"SAMOA",c:"ws",lt:-13,lg:-172,r:"Oceania"},{n:"SAN MARINO",c:"sm",lt:43,lg:12,r:"Europe"},{n:"SAO TOME AND PRINCIPE",c:"st",lt:0,lg:6,r:"Africa"},{n:"SAUDI ARABIA",c:"sa",lt:23,lg:45,r:"Asia"},{n:"SENEGAL",c:"sn",lt:14,lg:-14,r:"Africa"},{n:"SERBIA",c:"rs",lt:44,lg:20,r:"Europe"},{n:"SEYCHELLES",c:"sc",lt:-4,lg:55,r:"Africa"},{n:"SIERRA LEONE",c:"sl",lt:8,lg:-11,r:"Africa"},{n:"SINGAPORE",c:"sg",lt:1,lg:103,r:"Asia"},{n:"SLOVAKIA",c:"sk",lt:48,lg:19,r:"Europe"},{n:"SLOVENIA",c:"si",lt:46,lg:14,r:"Europe"},{n:"SOLOMON ISLANDS",c:"sb",lt:-9,lg:160,r:"Oceania"},{n:"SOMALIA",c:"so",lt:5,lg:46,r:"Africa"},{n:"SOUTH AFRICA",c:"za",lt:-29,lg:24,r:"Africa"},{n:"SOUTH SUDAN",c:"ss",lt:6,lg:31,r:"Africa"},{n:"SPAIN",c:"es",lt:40,lg:-3,r:"Europe"},{n:"SRI LANKA",c:"lk",lt:7,lg:80,r:"Asia"},{n:"SUDAN",c:"sd",lt:12,lg:30,r:"Africa"},{n:"SURINAME",c:"sr",lt:3,lg:-56,r:"Americas"},{n:"SWEDEN",c:"se",lt:60,lg:18,r:"Europe"},{n:"SWITZERLAND",c:"ch",lt:47,lg:8,r:"Europe"},{n:"SYRIA",c:"sy",lt:34,lg:38,r:"Asia"},{n:"TAIWAN",c:"tw",lt:23,lg:120,r:"Asia"},{n:"TAJIKISTAN",c:"tj",lt:38,lg:71,r:"Asia"},{n:"TANZANIA",c:"tz",lt:-6,lg:34,r:"Africa"},{n:"THAILAND",c:"th",lt:15,lg:100,r:"Asia"},{n:"TIMOR-LESTE",c:"tl",lt:-8,lg:125,r:"Asia"},{n:"TOGO",c:"tg",lt:8,lg:1,r:"Africa"},{n:"TONGA",c:"to",lt:-21,lg:-175,r:"Oceania"},{n:"TRINIDAD AND TOBAGO",c:"tt",lt:10,lg:-61,r:"Americas"},{n:"TUNISIA",c:"tn",lt:33,lg:9,r:"Africa"},{n:"TURKEY",c:"tr",lt:38,lg:35,r:"Asia"},{n:"TURKMENISTAN",c:"tm",lt:38,lg:59,r:"Asia"},{n:"TUVALU",c:"tv",lt:-7,lg:177,r:"Oceania"},{n:"UGANDA",c:"ug",lt:1,lg:32,r:"Africa"},{n:"UKRAINE",c:"ua",lt:48,lg:31,r:"Europe"},{n:"UNITED ARAB EMIRATES",c:"ae",lt:23,lg:54,r:"Asia"},{n:"UNITED KINGDOM",c:"gb",lt:55,lg:-3,r:"Europe"},{n:"UNITED STATES",c:"us",lt:37,lg:-95,r:"Americas"},{n:"URUGUAY",c:"uy",lt:-32,lg:-55,r:"Americas"},{n:"UZBEKISTAN",c:"uz",lt:41,lg:64,r:"Asia"},{n:"VANUATU",c:"vu",lt:-15,lg:166,r:"Oceania"},{n:"VATICAN CITY",c:"va",lt:41,lg:12,r:"Europe"},{n:"VENEZUELA",c:"ve",lt:6,lg:-66,r:"Americas"},{n:"VIETNAM",c:"vn",lt:16,lg:106,r:"Asia"},{n:"YEMEN",c:"ye",lt:15,lg:48,r:"Asia"},{n:"ZAMBIA",c:"zm",lt:-13,lg:27,r:"Africa"},{n:"ZIMBABWE",c:"zw",lt:-19,lg:29,r:"Africa"}
+        ];
+
+        const causesWithEmoji = [
+            "HEART FAILURE 💔", "STROKE ⚡", "HEART ATTACK ❤️", "CARDIAC ARREST 🫀", "HYPERTENSION 📈", "DIABETES 🍬", "CANCER 🎗️", "LUNG CANCER 🚬", "BREAST CANCER 🎀", "LIVER CANCER 🍺", "BRAIN TUMOR 🧠", "LEUKEMIA 🩸", "CHRONIC KIDNEY DISEASE 💎", "LIVER CIRRHOSIS 🥃", "COPD 🌬️", "ASTHMA 🌬️", "PNEUMONIA 🫁", "TUBERCULOSIS 🗣️", "COVID-19 😷", "INFLUENZA 🤧", "HIV/AIDS 🎗️", "MALARIA 🦟", "DENGUE 🦟", "SEPSIS ☣️", "MENINGITIS 🧠", "DIARRHEAL DISEASE 💧", "ROAD ACCIDENT 🚗", "TRAIN ACCIDENT 🚆", "AIR ACCIDENT ✈️", "WORKPLACE ACCIDENT 🏗️", "FALL 🧗", "DROWNING 🌊", "BURN 🔥", "ELECTROCUTION ⚡", "POISONING 🧪", "DRUG OVERDOSE 💊", "ALCOHOL POISONING 🍾", "SMOKING RELATED DISEASE 🚭", "MALNUTRITION 🥣", "STARVATION 🥣", "OBESITY COMPLICATION 🍔", "ALZHEIMER 👵", "DEMENTIA 🌑", "PARKINSON 🤝", "EPILEPSY ⚡", "MATERNAL COMPLICATION 🤰", "CHILDBIRTH COMPLICATION 👶", "PREMATURE BIRTH 🍼", "BIRTH ASPHYXIA 🌬️", "GENETIC DISORDER 🧬", "SICKLE CELL DISEASE 🧪", "AUTOIMMUNE DISEASE 🛡️", "ORGAN FAILURE 🏥", "INFECTION 🦠", "ALLERGIC SHOCK 🐝", "HEAT STROKE ☀️", "HYPOTHERMIA ❄️", "AIR POLLUTION 🌫️", "WATER POLLUTION 🛢️", "CHEMICAL EXPOSURE ☣️", "RADIATION EXPOSURE ☢️", "EARTHQUAKE 🏚️", "FLOOD 🌊", "CYCLONE 🌀", "HURRICANE 🌀", "TSUNAMI 🌊", "DROUGHT ☀️", "FAMINE 🌾", "FIRE 🔥", "WAR 🔫", "TERRORISM 💣", "GUN VIOLENCE 🔫", "KNIFE ATTACK 🔪", "ANIMAL ATTACK 🦁", "SNAKE BITE 🐍", "INSECT BITE 🐝", "NATURAL DISASTER 🌪️", "UNKNOWN ❓"
+        ];
+
+        let population = 8154230420;
+        let session = 0;
+        let startTime = Date.now();
+
+        const conSelect = document.getElementById('continent-filter');
+        const couSelect = document.getElementById('country-filter');
+
+        conSelect.addEventListener('change', () => {
+            const region = conSelect.value;
+            couSelect.innerHTML = '<option value="all">ALL COUNTRIES</option>';
+            countriesData.filter(c => region === 'all' || c.r === region).forEach(c => {
+                couSelect.innerHTML += `<option value="${c.n}">${c.n}</option>`;
+            });
+        });
+
+        function triggerBurst() {
+            const count = Math.floor(Math.random() * 4) + 1; 
+            for(let i = 0; i < count; i++) {
+                setTimeout(recordDeath, i * 350); 
+            }
+        }
+
+        function recordDeath() {
+            let filteredList = countriesData;
+            if(conSelect.value !== 'all') filteredList = filteredList.filter(c => c.r === conSelect.value);
+            if(couSelect.value !== 'all') filteredList = filteredList.filter(c => c.n === couSelect.value);
+
+            if(filteredList.length === 0) return;
+
+            const country = filteredList[Math.floor(Math.random() * filteredList.length)];
+            const cause = causesWithEmoji[Math.floor(Math.random() * causesWithEmoji.length)];
+            const mapContainer = document.querySelector('.map-container');
+            const mapImg = document.getElementById('world-map');
+            
+            session++;
+            document.getElementById('session-count').innerText = session;
+
+            const rect = mapImg.getBoundingClientRect();
+            const x = ((country.lg + 180) / 360) * rect.width;
+            const y = ((90 - country.lt) / 180) * rect.height;
+
+            const dot = document.createElement('div');
+            dot.className = 'map-dot';
+            dot.style.left = x + 'px'; dot.style.top = y + 'px';
+            mapContainer.appendChild(dot);
+
+            const pop = document.createElement('div');
+            pop.className = 'map-popup';
+            pop.style.left = x + 'px'; pop.style.top = y + 'px';
+            pop.innerHTML = `<img class="pop-flag" src="https://flagcdn.com/w20/${country.c}.png"> ${country.n}: ${cause}`;
+            mapContainer.appendChild(pop);
+
+            const feed = document.getElementById('incident-feed');
+            const entry = document.createElement('div');
+            entry.className = 'feed-entry';
+            entry.innerHTML = `> ${country.n} RECORDED`;
+            feed.prepend(entry);
+            if(feed.children.length > 20) feed.lastChild.remove();
+
+            setTimeout(() => { dot.remove(); pop.remove(); }, 2000);
+        }
+
+        setInterval(() => {
+            let diff = Math.floor((Date.now() - startTime) / 1000);
+            let h = String(Math.floor(diff / 3600)).padStart(2, '0');
+            let m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+            let s = String(diff % 60).padStart(2, '0');
+            document.getElementById('uptime').innerText = `${h}:${m}:${s}`;
+            population += Math.floor(Math.random() * 3) + 1;
+            document.getElementById('pop-val').innerText = population.toLocaleString();
+        }, 1000);
+
+        setInterval(triggerBurst, 2800);
+    </script>
+</body>
+</html>
